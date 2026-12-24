@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clippy OS — Tek Çip</title>
+  <meta name="theme-color" content="#ffd43b" />
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121d33;
+      --paper: #f6f3e8;
+      --ink: #141c28;
+      --accent: #ffd43b;
+      --pro: #ff4ecd;
+      --stark: #00d8ff;
+      --muted: #9fb4cf;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 18%, #1d3258, var(--bg) 75%);
+      color: var(--paper);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .app { width: min(740px, 100%); display: flex; flex-direction: column; gap: 12px; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 16px;
+      padding: 12px 16px;
+    }
+    .chip-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      background: rgba(255,212,59,0.16);
+      color: var(--accent);
+      border: 1px solid rgba(255,212,59,0.45);
+    }
+    .chip-pill.pro {
+      background: rgba(255,78,205,0.18);
+      color: #ff9ce3;
+      border-color: rgba(255,78,205,0.55);
+    }
+    .bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .bar button {
+      background: rgba(255,255,255,0.08);
+      color: var(--paper);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bar button.active {
+      background: var(--accent);
+      color: var(--ink);
+      border-color: var(--accent);
+    }
+    .stage {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+    .avatar {
+      width: 128px;
+      height: 128px;
+      background: var(--paper);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      transition: all 0.28s ease;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+    }
+    .avatar[data-shape="clip"] { border-radius: 26px; }
+    .avatar[data-shape="shield"] { border-radius: 26px 26px 64px 64px; border: 3px solid var(--stark); }
+    .avatar[data-shape="orb"] { border-radius: 50%; border: 3px solid var(--accent); }
+    .avatar[data-shape="dock"] { width: 190px; height: 68px; border-radius: 16px; }
+    .eyes { display: flex; gap: 10px; justify-content: center; margin-bottom: 4px; }
+    .eye {
+      width: 18px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--ink);
+      display: grid;
+      place-items: center;
+    }
+    .pupil { width: 7px; height: 8px; border-radius: 50%; background: var(--ink); }
+    .glyph { font-weight: 900; font-size: 1.3rem; text-align: center; }
+    .bubble {
+      width: 100%;
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 14px;
+      padding: 14px 16px;
+      min-height: 64px;
+      line-height: 1.45;
+    }
+    .row { display: flex; gap: 8px; width: 100%; flex-wrap: wrap; }
+    input {
+      flex: 1;
+      min-width: 170px;
+      background: #09101d;
+      color: var(--paper);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 12px;
+      padding: 11px 14px;
+      outline: none;
+    }
+    .btn {
+      background: var(--accent);
+      color: var(--ink);
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn.pro-btn { background: var(--pro); color: #fff; }
+    .card, .promo {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .promo {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0,216,255,0.09);
+      border-color: rgba(0,216,255,0.35);
+    }
+    .promo a {
+      background: var(--stark);
+      color: #07131d;
+      text-decoration: none;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-radius: 10px;
+    }
+    .preview-box {
+      min-height: 84px;
+      border-radius: 12px;
+      border: 1px dashed rgba(255,255,255,0.22);
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+    code.embed {
+      display: block;
+      background: #070d17;
+      color: #9ef6ff;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      overflow-x: auto;
+    }
+    .small { font-size: 0.8rem; color: var(--muted); margin: 0; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div>
+        <strong>📎 ÇİP: CLIPPY-01</strong>
+        <p class="small">Tek çip • API'siz sınırsız sohbet • Sadakat kilidi aktif</p>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span class="chip-pill" id="tierBadge">FREE • SINIRSIZ</span>
+        <button type="button" class="btn pro-btn" onclick="togglePro()">Pro</button>
+      </div>
+    </header>
+
+    <nav class="bar" id="morphBar" aria-label="Şekil değiştir">
+      <button type="button" class="active" data-shape="clip" data-glyph="📎">Ataç</button>
+      <button type="button" data-shape="shield" data-glyph="🛡️">Kalkan</button>
+      <button type="button" data-shape="orb" data-glyph="◉">Çekirdek</button>
+      <button type="button" data-shape="dock" data-glyph="📎 BAR">Şerit</button>
+    </nav>
+
+    <section class="stage">
+      <div class="avatar" id="avatar" data-shape="clip" aria-hidden="true">
+        <div>
+          <div class="eyes">
+            <div class="eye"><div class="pupil"></div></div>
+            <div class="eye"><div class="pupil"></div></div>
+          </div>
+          <div class="glyph" id="glyph">📎</div>
+        </div>
+      </div>
+      <div class="bubble" id="bubble">
+        Eyvallah patron, tek çip devrede. Boş yapmam, arkandayım; ne lazım?
+      </div>
+      <form class="row" onsubmit="event.preventDefault(); talk();">
+        <input id="cmd" placeholder="Sor, hesapla (36*4), not al: ..., saat veya şekil de..." />
+        <button class="btn" type="submit">Konuş</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <strong>🎬 Pro Medya (Görsel &amp; Video)</strong>
+      <div class="row">
+        <input id="mediaPrompt" placeholder="Sahne tarifi..." />
+        <button class="btn pro-btn" type="button" onclick="makeMedia('Görsel')">Görsel</button>
+        <button class="btn pro-btn" type="button" onclick="makeMedia('Video')">Video</button>
+      </div>
+      <div class="preview-box" id="mediaPreview">Pro modda görsel/video kuyruğu açılır.</div>
+    </section>
+
+    <section class="card">
+      <strong>🔌 Başka Uygulamalara Göm</strong>
+      <code class="embed">&lt;iframe src="./" width="380" height="520" style="border:0;border-radius:16px;"&gt;&lt;/iframe&gt;</code>
+    </section>
+
+    <aside class="promo">
+      <div>
+        <strong>⚡ Stark OS</strong>
+        <p class="small">5 PCB çip ve hologram çekirdek için ana depoya geç.</p>
+      </div>
+      <a href="https://kurtlarvadisi3656630-collab.github.io/stark-os/" target="_blank" rel="noopener noreferrer">Aç</a>
+    </aside>
+  </main>
+
+  <script>
+    const NOTE_KEY = "clippy_os_notes_v1";
+    let isPro = false;
+
+    function togglePro() {
+      isPro = !isPro;
+      const badge = document.getElementById("tierBadge");
+      badge.textContent = isPro ? "PRO • MEDYA AÇIK" : "FREE • SINIRSIZ";
+      badge.classList.toggle("pro", isPro);
+      document.getElementById("bubble").textContent = isPro
+        ? "Pro açık kral. Görsel ve video sahne kuyruğu hazır."
+        : "Free moddayız hacı, konuşma yine sınırsız.";
+    }
+
+    function setShape(shape, glyph) {
+      document.getElementById("avatar").dataset.shape = shape;
+      document.getElementById("glyph").textContent = glyph;
+      document.querySelectorAll("#morphBar button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.shape === shape);
+      });
+    }
+
+    document.querySelectorAll("#morphBar button").forEach((btn) => {
+      btn.addEventListener("click", () => setShape(btn.dataset.shape, btn.dataset.glyph));
+    });
+
+    function clippyBrain(raw) {
+      const q = raw.toLowerCase().trim();
+      const notes = JSON.parse(localStorage.getItem(NOTE_KEY) || "[]");
+
+      if (q.includes("kalkan")) { setShape("shield", "🛡️"); return "Kalkan formundayım patron, arkandayım."; }
+      if (q.includes("çekirdek") || q.includes("küre")) { setShape("orb", "◉"); return "Çekirdeğe geçtim kral."; }
+      if (q.includes("şerit")) { setShape("dock", "📎 BAR"); return "Alt şeride indim hacı."; }
+      if (q.includes("ataç")) { setShape("clip", "📎"); return "Klasik ataçtayım patron."; }
+
+      if (q.startsWith("not al:")) {
+        const note = raw.slice(7).trim();
+        if (note) {
+          notes.unshift(note);
+          localStorage.setItem(NOTE_KEY, JSON.stringify(notes.slice(0, 10)));
+          return `Eyvallah, notu yazdım: "${note}".`;
+        }
+      }
+      if (q.includes("notlar")) {
+        return notes.length ? `Cepteki notlar: ${notes.join(" | ")}` : "Henüz not yok hacı.";
+      }
+      if (q.includes("saat")) {
+        return `Saat ${new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })} hacı.`;
+      }
+      if (/^[0-9+\-*/().\s]+$/.test(q)) {
+        try {
+          const v = Function(`"use strict"; return (${q});`)();
+          return Number.isFinite(v) ? `Net ${v} patron.` : "Hesap patladı kral.";
+        } catch { return "Rakamlar karıştı hacı."; }
+      }
+      const pool = [
+        `Boş yapma patron, "${raw}" cepte. Sıradaki hamle ne?`,
+        `Eyvallah kral, "${raw}" için buradayım.`,
+        `Hacı, "${raw}" mevzusu net; uzatmayalım.`
+      ];
+      return pool[raw.length % pool.length];
+    }
+
+    function talk() {
+      const inp = document.getElementById("cmd");
+      const raw = inp.value.trim();
+      if (!raw) return;
+      document.getElementById("bubble").textContent = clippyBrain(raw);
+      inp.value = "";
+    }
+
+    function makeMedia(kind) {
+      const box = document.getElementById("mediaPreview");
+      const prompt = document.getElementById("mediaPrompt").value.trim() || "tek çipli clippy sahnesi";
+      if (!isPro) {
+        box.textContent = `${kind} üretimi Pro'da patron.`;
+        return;
+      }
+      box.textContent = `${kind} kuyruğu hazır: "${prompt}" (arka uç render bağlantısı gerekir).`;
+    }
+
+    document.addEventListener("pointermove", (e) => {
+      document.querySelectorAll(".pupil").forEach((p) => {
+        const r = p.parentElement.getBoundingClientRect();
+        const dx = Math.max(-4, Math.min(4, (e.clientX - (r.left + r.width / 2)) / 24));
+        const dy = Math.max(-4, Math.min(4, (e.clientY - (r.top + r.height / 2)) / 24));
+        p.style.transform = `translate(${dx}px, ${dy}px)`;
+      });
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js?v=1").catch(() => {});
+    }
+  </script>
+</body>
+</html>
